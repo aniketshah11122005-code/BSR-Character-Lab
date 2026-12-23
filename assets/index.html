@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+  <title>BSR Character Lab</title>
+  <style>
+    :root{--ink:#edf1f7;--muted:#9aa5b8;--panel:#171f31;--panel2:#101625;--gold:#e9b949;--cyan:#71c7d9;--red:#df6b70}
+    *{box-sizing:border-box} body{margin:0;background:#0b1020;color:var(--ink);font-family:system-ui,-apple-system,sans-serif}
+    header{position:sticky;top:0;z-index:5;height:72px;padding:12px 16px 8px;background:rgba(11,16,32,.96);border-bottom:1px solid #293249}
+    h1{margin:0;font-size:20px}.sub{font-size:11px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+    nav{position:fixed;z-index:10;bottom:0;left:0;right:0;height:68px;display:grid;grid-template-columns:repeat(4,1fr);background:#111728;border-top:1px solid #293249}
+    nav button{border:0;background:none;color:var(--muted);font-size:11px}nav button.active{color:var(--gold)}
+    nav b{display:block;font-size:21px;margin-bottom:2px}
+    main{padding:16px 16px 84px}.page{display:none}.page.active{display:block}
+    .card{background:var(--panel);border:1px solid #293249;border-radius:16px;padding:14px;margin-bottom:12px}
+    .row{display:flex;gap:10px}.grow{flex:1}.search{width:100%;height:44px;border:1px solid #303a50;border-radius:12px;background:#0d1423;color:white;padding:0 12px;font-size:15px}
+    .chips{display:flex;gap:8px;margin:12px 0;overflow:auto}.chip{border:1px solid #39445a;border-radius:999px;padding:8px 12px;color:var(--muted);white-space:nowrap}.chip.active{background:var(--gold);color:#151b29;border-color:var(--gold)}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.character{padding:12px}.portrait{height:104px;border-radius:12px;display:grid;place-items:center;font-size:44px;background:linear-gradient(145deg,#27324b,#171e30);border:1px solid #39445a}
+    .name{font-weight:800;margin-top:9px}.meta{font-size:12px;color:var(--muted);margin-top:3px}.rarity{color:var(--gold)}
+    .stat{display:flex;justify-content:space-between;border-bottom:1px solid #293249;padding:9px 0;font-size:14px}.stat:last-child{border:0}.stat span:last-child{color:var(--cyan);font-weight:800}
+    .slot{height:74px;border:1px dashed #46516a;border-radius:12px;display:grid;place-items:center;text-align:center;color:var(--muted);background:#111728}.slot.filled{border-style:solid;color:var(--ink);background:linear-gradient(145deg,#202c43,#171f31)}
+    .team-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.team-grid .slot{height:108px}
+    .primary{width:100%;height:48px;border:0;border-radius:12px;background:var(--gold);color:#171c28;font-weight:900;font-size:15px}.danger{background:var(--red);color:white}
+    .damage{font-size:38px;font-weight:900;text-align:center;color:var(--gold);margin:8px 0}.label{font-size:12px;color:var(--muted);text-transform:uppercase}
+    input[type=range]{width:100%;accent-color:var(--gold)}
+    .result-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.result-grid div{background:#101625;border-radius:10px;padding:10px;text-align:center}.result-grid b{display:block;color:var(--cyan);font-size:17px;margin-top:3px}
+  </style>
+</head>
+<body>
+<header><h1>BSR Character Lab</h1><div class="sub">Offline Companion</div></header>
+<main>
+  <section id="characters" class="page active">
+    <input id="search" class="search" placeholder="Search characters" oninput="renderCharacters()">
+    <div class="chips" id="filters"></div>
+    <div class="grid" id="characterGrid"></div>
+  </section>
+  <section id="teams" class="page">
+    <div class="card"><div class="label">Team composition</div><div class="team-grid" id="teamGrid"></div></div>
+    <div class="card"><div class="label">Selected character</div><div id="selectedCharacter"></div></div>
+    <button class="primary" onclick="clearTeam()">Clear team</button>
+  </section>
+  <section id="builds" class="page">
+    <div class="card"><div class="label">Character</div><select id="buildCharacter" class="search" onchange="renderBuild()"></select></div>
+    <div class="card" id="buildCard"></div>
+  </section>
+  <section id="damage" class="page">
+    <div class="card">
+      <div class="label">Estimated damage</div><div class="damage" id="damageValue">0</div>
+      <div class="row">
+        <div class="grow"><div class="label">Attack</div><input id="attack" type="range" min="100" max="5000" value="1800" oninput="calculate()"></div>
+        <div class="grow"><div class="label">Skill</div><input id="skill" type="range" min="50" max="400" value="220" oninput="calculate()"></div>
+      </div>
+      <div style="height:10px"></div>
+      <div class="row">
+        <div class="grow"><div class="label">Crit chance</div><input id="crit" type="range" min="0" max="100" value="35" oninput="calculate()"></div>
+        <div class="grow"><div class="label">Crit damage</div><input id="critDmg" type="range" min="150" max="300" value="220" oninput="calculate()"></div>
+      </div>
+      <div style="height:12px"></div>
+      <div class="result-grid"><div>Average<b id="avg">0</b></div><div>Non-crit<b id="normal">0</b></div><div>Crit<b id="critical">0</b></div></div>
+    </div>
+  </section>
+</main>
+<nav>
+  <button class="active" onclick="showPage('characters',this)"><b>◈</b>Characters</button>
+  <button onclick="showPage('teams',this)"><b>◎</b>Teams</button>
+  <button onclick="showPage('builds',this)"><b>◆</b>Builds</button>
+  <button onclick="showPage('damage',this)"><b>⌁</b>Damage</button>
+</nav>
+<script>
+const characters=[
+ {name:'Ichigo Kurosaki',role:'Attacker',element:'Fire',rarity:'SSR',icon:'一',atk:1845,hp:12100,spd:109},
+ {name:'Rukia Kuchiki',role:'Support',element:'Ice',rarity:'SSR',icon:'氷',atk:1210,hp:13680,spd:118},
+ {name:'Byakuya Kuchiki',role:'Attacker',element:'Wind',rarity:'SSR',icon:'桜',atk:1768,hp:11840,spd:124},
+ {name:'Renji Abarai',role:'Tank',element:'Fire',rarity:'SR',icon:'蛇',atk:1450,hp:15820,spd:96},
+ {name:'Toshiro Hitsugaya',role:'Attacker',element:'Ice',rarity:'SSR',icon:'竜',atk:1790,hp:11420,spd:121},
+ {name:'Kenpachi Zaraki',role:'Tank',element:'Earth',rarity:'SSR',icon:'斬',atk:1640,hp:17400,spd:88},
+ {name:'Uryu Ishida',role:'Attacker',element:'Light',rarity:'SR',icon:'弓',atk:1695,hp:10880,spd:112},
+ {name:'Yoruichi Shihoin',role:'Assassin',element:'Lightning',rarity:'SSR',icon:'雷',atk:1920,hp:10200,spd:132},
+ {name:'Sosuke Aizen',role:'Support',element:'Dark',rarity:'SSR',icon:'鏡',atk:1510,hp:13220,spd:115},
+ {name:'Orihime Inoue',role:'Healer',element:'Light',rarity:'SR',icon:'盾',atk:980,hp:14220,spd:104}
+];
+let activeFilter='All',team=[null,null,null],selected=characters[0];
+function showPage(id,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));btn.classList.add('active')}
+function renderFilters(){document.getElementById('filters').innerHTML=['All','SSR','SR','Attacker','Support','Tank'].map(f=>`<div class="chip ${f===activeFilter?'active':''}" onclick="activeFilter='${f}';renderFilters();renderCharacters()">${f}</div>`).join('')}
+function renderCharacters(){const q=document.getElementById('search').value.toLowerCase();const list=characters.filter(c=>(activeFilter==='All'||c.rarity===activeFilter||c.role===activeFilter)&&c.name.toLowerCase().includes(q));document.getElementById('characterGrid').innerHTML=list.map(c=>`<div class="card character" onclick="selectCharacter('${c.name}')"><div class="portrait">${c.icon}</div><div class="name">${c.name}</div><div class="meta">${c.rarity} · ${c.element} · ${c.role}</div></div>`).join('')}
+function selectCharacter(name){selected=characters.find(c=>c.name===name);let i=team.findIndex(x=>!x);if(i>=0)team[i]=selected;renderTeam();showPage('teams',document.querySelectorAll('nav button')[1])}
+function renderTeam(){document.getElementById('teamGrid').innerHTML=team.map((c,i)=>c?`<div class="slot filled" onclick="team[${i}]=null;renderTeam()"><div><div style="font-size:28px">${c.icon}</div><b>${c.name.split(' ')[0]}</b></div></div>`:`<div class="slot" onclick="showPage('characters',document.querySelectorAll('nav button')[0])">Tap to<br>add</div>`).join('');const c=selected;document.getElementById('selectedCharacter').innerHTML=`<div class="name">${c.name}</div><div class="stat"><span>Attack</span><span>${c.atk}</span></div><div class="stat"><span>HP</span><span>${c.hp}</span></div><div class="stat"><span>Speed</span><span>${c.spd}</span></div>`}
+function clearTeam(){team=[null,null,null];renderTeam()}
+function renderBuildOptions(){document.getElementById('buildCharacter').innerHTML=characters.map(c=>`<option>${c.name}</option>`).join('')}
+function renderBuild(){const c=characters.find(x=>x.name===document.getElementById('buildCharacter').value)||characters[0];const speed=c.role==='Tank'?'HP / DEF / RES':'ATK / CRIT / SPD';document.getElementById('buildCard').innerHTML=`<div class="name">${c.name} build</div><div class="meta">${c.element} · ${c.role}</div><div class="stat"><span>Main stats</span><span>${speed}</span></div><div class="stat"><span>Weapon</span><span>${c.role==='Support'?'Utility':c.role==='Tank'?'Guardian':'DPS Core'}</span></div><div class="stat"><span>Team role</span><span>${c.role==='Healer'?'Recovery':c.role==='Tank'?'Frontline':'Damage'}</span></div><div class="stat"><span>Priority</span><span>${c.role==='Support'?'Skill > Utility':'ATK > Skill > CRIT'}</span></div>`}
+function calculate(){const atk=+document.getElementById('attack').value,skill=+document.getElementById('skill').value/100,crit=+document.getElementById('crit').value/100,critDmg=+document.getElementById('critDmg').value/100;const normal=Math.round(atk*skill),critical=Math.round(normal*critDmg),avg=Math.round(normal*(1+crit*(critDmg-1)));document.getElementById('normal').textContent=normal.toLocaleString();document.getElementById('critical').textContent=critical.toLocaleString();document.getElementById('avg').textContent=avg.toLocaleString();document.getElementById('damageValue').textContent=avg.toLocaleString()}
+renderFilters();renderCharacters();renderTeam();renderBuildOptions();renderBuild();calculate();
+</script>
+</body>
+</html>
